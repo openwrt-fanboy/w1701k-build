@@ -1,0 +1,36 @@
+name: update-w1701k
+
+on:
+  schedule:
+    - cron: '22 * * * *'
+  workflow_dispatch:
+
+permissions: {actions: write, contents: write}
+
+env:
+  REMOTE_REPOSITORY: openwrt-fanboy/OpenW1700k
+
+jobs:
+  update:
+    name: Update ${{ matrix.environment }} branch
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        environment: [w1701k]
+    environment: ${{ matrix.environment }}
+    steps:
+      - name: Checkout remote repository
+        uses: actions/checkout@main
+        with:
+          repository: ${{ env.REMOTE_REPOSITORY }}
+          ref: ${{ matrix.environment }}
+          fetch-depth: 0
+          token: ${{ secrets.REPO_SECRET }}
+      - name: Pull updates then push
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git remote add openwrt https://github.com/openwrt/openwrt.git
+          git remote update
+          git rebase openwrt/main
+          git push --set-upstream origin ${{ matrix.environment }} --force-with-lease
